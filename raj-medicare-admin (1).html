@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAJ MEDICARE — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0f14; --surface:#151820; --surface2:#1c2030; --border:#252a3a;
+    --accent:#e8ff47; --accent2:#47c8ff; --danger:#ff4757; --warn:#ffb142;
+    --ok:#2ed573; --text:#e8eaf2; --muted:#5a6080;
+    --mono:'Space Mono',monospace; --sans:'Syne',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(232,255,71,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,255,71,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+  .wrapper{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 24px;}
+
+  /* HEADER */
+  header{border-bottom:1px solid var(--border);padding:20px 0;background:rgba(13,15,20,0.9);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;padding:0 24px;gap:12px;flex-wrap:wrap;}
+  .logo{font-size:22px;font-weight:800;letter-spacing:-0.5px;display:flex;align-items:center;gap:10px;}
+  .logo span{color:var(--accent);}
+  .logo-dot{width:10px;height:10px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,255,71,0.4)}50%{box-shadow:0 0 0 8px rgba(232,255,71,0)}}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .stat-chip{font-family:var(--mono);font-size:11px;padding:6px 14px;border-radius:4px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:6px;}
+  .stat-chip .dot{width:6px;height:6px;border-radius:50%;}
+  .notif-badge{background:var(--danger);color:#fff;font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:10px;margin-left:4px;animation:badgePop 0.3s ease;}
+  @keyframes badgePop{from{transform:scale(0)}to{transform:scale(1)}}
+
+  /* TABS */
+  .tabs{display:flex;gap:4px;padding:24px 0 0;margin-bottom:28px;border-bottom:1px solid var(--border);}
+  .tab{padding:10px 22px;border-radius:6px 6px 0 0;font-size:14px;font-weight:700;cursor:pointer;border:1px solid transparent;border-bottom:none;color:var(--muted);transition:all 0.2s;display:flex;align-items:center;gap:8px;margin-bottom:-1px;}
+  .tab:hover{color:var(--text);}
+  .tab.active{background:var(--surface);border-color:var(--border);border-bottom-color:var(--surface);color:var(--text);}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:6px;border:none;cursor:pointer;font-family:var(--sans);font-weight:700;font-size:13px;transition:all 0.15s;}
+  .btn-primary{background:var(--accent);color:#0d0f14;}
+  .btn-primary:hover{background:#d4eb2e;transform:translateY(-1px);}
+  .btn-outline{background:transparent;color:var(--text);border:1px solid var(--border);}
+  .btn-outline:hover{border-color:var(--accent2);color:var(--accent2);}
+  .btn-sm{padding:7px 14px;font-size:12px;}
+
+  /* ORDERS SECTION */
+  .orders-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+  .orders-title{font-size:24px;font-weight:800;letter-spacing:-0.5px;}
+  .orders-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .search-box{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0 12px;gap:8px;transition:border-color 0.2s;}
+  .search-box:focus-within{border-color:var(--accent);}
+  .search-box input{background:none;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 0;width:180px;}
+  .search-box input::placeholder{color:var(--muted);}
+  select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 12px;border-radius:6px;cursor:pointer;outline:none;}
+
+  /* ORDER CARDS */
+  .orders-grid{display:flex;flex-direction:column;gap:12px;}
+  .order-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 24px;transition:border-color 0.2s,transform 0.15s;cursor:pointer;position:relative;overflow:hidden;}
+  .order-card:hover{border-color:rgba(71,200,255,0.3);transform:translateX(2px);}
+  .order-card.unread::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent2);}
+  .order-card.priority-urgent{border-color:rgba(255,71,87,0.3);}
+  .order-card.priority-urgent::before{background:var(--danger);}
+  .order-card.priority-high::before{background:var(--warn);}
+  .order-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;}
+  .order-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .order-id{font-family:var(--mono);font-size:11px;color:var(--muted);}
+  .order-name{font-weight:800;font-size:16px;}
+  .order-org{font-family:var(--mono);font-size:11px;color:var(--muted);}
+  .order-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:4px;font-family:var(--mono);font-size:10px;font-weight:700;}
+  .badge-new{background:rgba(71,200,255,0.15);color:var(--accent2);}
+  .badge-confirmed{background:rgba(46,213,115,0.15);color:var(--ok);}
+  .badge-fulfilled{background:rgba(232,255,71,0.15);color:var(--accent);}
+  .badge-cancelled{background:rgba(255,71,87,0.12);color:var(--danger);}
+  .badge-urgent{background:rgba(255,71,87,0.15);color:var(--danger);}
+  .badge-high{background:rgba(255,177,66,0.15);color:var(--warn);}
+  .badge-normal{background:rgba(255,255,255,0.06);color:var(--muted);}
+  .order-items-preview{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .item-pill{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--text);}
+  .order-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .order-contact{display:flex;gap:12px;flex-wrap:wrap;}
+  .contact-item{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .order-time{font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .order-actions{display:flex;gap:6px;}
+
+  /* ORDER DETAIL PANEL */
+  .detail-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:200;display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+  .detail-overlay.active{opacity:1;pointer-events:all;}
+  .detail-panel{width:480px;max-width:95vw;background:var(--surface2);border-left:1px solid var(--border);height:100vh;overflow-y:auto;transform:translateX(100%);transition:transform 0.3s ease;padding:32px;}
+  .detail-overlay.active .detail-panel{transform:translateX(0);}
+  .detail-close{float:right;background:transparent;border:1px solid var(--border);color:var(--muted);width:32px;height:32px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .detail-close:hover{border-color:var(--danger);color:var(--danger);}
+  .detail-title{font-size:22px;font-weight:800;margin-bottom:4px;letter-spacing:-0.5px;}
+  .detail-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:24px;}
+  .detail-section{margin-bottom:22px;}
+  .detail-section-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+  .detail-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+  .detail-row:last-child{border-bottom:none;}
+  .detail-row-label{font-family:var(--mono);font-size:11px;color:var(--muted);}
+  .detail-row-value{font-size:13px;font-weight:600;text-align:right;}
+  .detail-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;}
+  .detail-item-name{font-weight:700;font-size:14px;}
+  .detail-item-qty{font-family:var(--mono);font-size:12px;color:var(--accent2);}
+  .detail-notes{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:13px;line-height:1.6;color:var(--muted);}
+  .status-select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:8px 12px;border-radius:6px;outline:none;width:100%;margin-bottom:10px;}
+  .wa-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;background:#25D366;color:#fff;border:none;border-radius:8px;font-family:var(--sans);font-weight:700;font-size:14px;cursor:pointer;transition:all 0.2s;}
+  .wa-btn:hover{background:#1ebe5d;}
+
+  /* SUMMARY CARDS */
+  .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;}
+  .summary-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .sc-new::before{background:var(--accent2);}
+  .sc-urgent::before{background:var(--danger);}
+  .sc-confirmed::before{background:var(--ok);}
+  .sc-fulfilled::before{background:var(--accent);}
+  .card-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+  .card-value{font-size:32px;font-weight:800;line-height:1;}
+  .sc-new .card-value{color:var(--accent2);}
+  .sc-urgent .card-value{color:var(--danger);}
+  .sc-confirmed .card-value{color:var(--ok);}
+  .sc-fulfilled .card-value{color:var(--accent);}
+
+  /* NOTIFICATION SETUP */
+  .notif-setup{background:var(--surface);border:1px solid rgba(71,200,255,0.25);border-radius:12px;padding:24px;margin-bottom:24px;}
+  .notif-setup-title{font-size:16px;font-weight:800;margin-bottom:4px;color:var(--accent2);}
+  .notif-setup-sub{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:20px;}
+  .notif-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .notif-field{display:flex;flex-direction:column;gap:6px;}
+  .notif-field label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+  .notif-field input{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 12px;border-radius:6px;outline:none;transition:border-color 0.2s;}
+  .notif-field input:focus{border-color:var(--accent2);}
+  .notif-field.full{grid-column:1/-1;}
+
+  /* STOCK TAB */
+  main.stock-content{padding:0 0 80px;}
+  .top-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap;}
+  h1.inv-title{font-size:28px;font-weight:800;letter-spacing:-1px;}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .search-box2{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0 12px;gap:8px;}
+  .search-box2 input{background:none;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 0;width:180px;}
+  .table-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .table-header{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+  .table-title{font-size:14px;font-weight:700;}
+  .table-count{font-family:var(--mono);font-size:11px;color:var(--muted);}
+  table{width:100%;border-collapse:collapse;}
+  thead tr{background:var(--surface2);}
+  th{padding:11px 18px;text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:400;white-space:nowrap;}
+  tbody tr{border-bottom:1px solid var(--border);transition:background 0.15s;animation:rowIn 0.3s ease forwards;opacity:0;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:rgba(255,255,255,0.02);}
+  @keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  td{padding:12px 18px;font-size:13px;vertical-align:middle;}
+  .product-cell{display:flex;align-items:center;gap:10px;}
+  .product-icon{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:var(--surface2);}
+  .product-name{font-weight:700;font-size:13px;margin-bottom:2px;}
+  .product-sku{font-family:var(--mono);font-size:10px;color:var(--muted);}
+  .qty-bar-wrap{display:flex;align-items:center;gap:8px;min-width:120px;}
+  .qty-bar{height:3px;background:var(--border);border-radius:2px;flex:1;overflow:hidden;}
+  .qty-bar-fill{height:100%;border-radius:2px;transition:width 0.5s ease;}
+  .qty-num{font-family:var(--mono);font-size:12px;width:38px;text-align:right;}
+  .expiry-cell{font-family:var(--mono);font-size:11px;}
+  .expiry-days{font-size:10px;color:var(--muted);margin-top:2px;}
+  .expiry-days.danger{color:var(--danger);}
+  .expiry-days.warn{color:var(--warn);}
+  .sb-ok{background:rgba(46,213,115,0.12);color:var(--ok);}
+  .sb-warn{background:rgba(255,177,66,0.12);color:var(--warn);}
+  .sb-danger{background:rgba(255,71,87,0.12);color:var(--danger);}
+  .sb-expired{background:rgba(255,71,87,0.2);color:var(--danger);}
+  .icon-btn{width:28px;height:28px;border-radius:5px;border:1px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all 0.15s;}
+  .icon-btn:hover.edit{border-color:var(--accent2);color:var(--accent2);}
+  .icon-btn:hover.delete{border-color:var(--danger);color:var(--danger);}
+  .empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
+  .empty-state .icon{font-size:36px;margin-bottom:10px;opacity:0.4;}
+  .empty-state p{font-family:var(--mono);font-size:12px;}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.2s;}
+  .modal-overlay.active{opacity:1;pointer-events:all;}
+  .modal{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:30px;width:480px;max-width:95vw;transform:scale(0.95) translateY(14px);transition:transform 0.25s;max-height:90vh;overflow-y:auto;}
+  .modal-overlay.active .modal{transform:scale(1) translateY(0);}
+  .modal-title{font-size:18px;font-weight:800;margin-bottom:20px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .form-group{display:flex;flex-direction:column;gap:6px;}
+  .form-group.full{grid-column:1/-1;}
+  .form-group label{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);}
+  .form-group input,.form-group select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 12px;border-radius:6px;outline:none;}
+  .form-group input:focus{border-color:var(--accent);}
+  .form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 18px;font-family:var(--mono);font-size:12px;transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:400;display:flex;align-items:center;gap:8px;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{border-color:var(--ok);}
+  .toast.info{border-color:var(--accent2);}
+  .toast.error{border-color:var(--danger);}
+
+  @media(max-width:900px){.summary-grid{grid-template-columns:repeat(2,1fr)}.notif-grid{grid-template-columns:1fr}}
+  @media(max-width:600px){.form-grid{grid-template-columns:1fr}.detail-panel{width:100vw}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo"><div class="logo-dot"></div>RAJ <span>MEDICARE</span> <span style="font-size:12px;color:var(--muted);font-weight:400;font-family:var(--mono)">Admin</span></div>
+    <div class="header-right">
+      <div class="stat-chip"><div class="dot" style="background:var(--ok)"></div><span id="hdr-live">— items</span></div>
+      <div class="stat-chip" style="color:var(--warn)"><div class="dot" style="background:var(--warn)"></div><span id="hdr-expiring">— expiring</span></div>
+      <div class="stat-chip" id="orders-chip" style="color:var(--accent2)">
+        📦 Orders <span class="notif-badge" id="unread-badge" style="display:none">0</span>
+      </div>
+      <a href="order-request.html" target="_blank" class="btn btn-outline" style="font-size:12px;padding:8px 14px;text-decoration:none">🔗 Order Form</a>
+    </div>
+  </div>
+</header>
+
+<div style="position:relative;z-index:1;">
+  <div class="wrapper">
+    <!-- TABS -->
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('orders')" id="tab-orders">
+        📦 Order Requests <span class="notif-badge" id="tab-badge" style="display:none">0</span>
+      </div>
+      <div class="tab" onclick="switchTab('inventory')" id="tab-inventory">🧪 Inventory</div>
+      <div class="tab" onclick="switchTab('settings')" id="tab-settings">⚙ Settings</div>
+    </div>
+
+    <!-- ===== ORDERS TAB ===== -->
+    <div class="tab-content active" id="content-orders">
+      <!-- SUMMARY -->
+      <div class="summary-grid">
+        <div class="summary-card sc-new"><div class="card-label">New Orders</div><div class="card-value" id="cnt-new">0</div></div>
+        <div class="summary-card sc-urgent"><div class="card-label">Urgent</div><div class="card-value" id="cnt-urgent">0</div></div>
+        <div class="summary-card sc-confirmed"><div class="card-label">Confirmed</div><div class="card-value" id="cnt-confirmed">0</div></div>
+        <div class="summary-card sc-fulfilled"><div class="card-label">Fulfilled</div><div class="card-value" id="cnt-fulfilled">0</div></div>
+      </div>
+
+      <div class="orders-top">
+        <div class="orders-title">Order Inbox</div>
+        <div class="orders-controls">
+          <div class="search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" id="order-search" placeholder="Search orders..." oninput="renderOrders()">
+          </div>
+          <select id="order-filter" onchange="renderOrders()">
+            <option value="all">All Orders</option>
+            <option value="pending">New / Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="fulfilled">Fulfilled</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="clearAllOrders()">Clear All</button>
+        </div>
+      </div>
+
+      <div class="orders-grid" id="ordersGrid"></div>
+      <div id="ordersEmpty" class="empty-state" style="display:none"><div class="icon">📭</div><p>No orders yet. Share the order form link with customers.</p></div>
+    </div>
+
+    <!-- ===== INVENTORY TAB ===== -->
+    <div class="tab-content" id="content-inventory">
+      <main class="stock-content">
+        <div class="top-bar">
+          <h1 class="inv-title">Stock Inventory</h1>
+          <div class="controls">
+            <div class="search-box2"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" id="inv-search" placeholder="Search..." oninput="renderInventory()"></div>
+            <select id="inv-filter" onchange="renderInventory()"><option value="all">All Status</option><option value="in_stock">In Stock</option><option value="low_stock">Low Stock</option><option value="out_of_stock">Out of Stock</option><option value="expired">Expired</option></select>
+            <button class="btn btn-primary btn-sm" onclick="openItemModal()">+ Add Item</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <div class="table-header"><div class="table-title">Items</div><div class="table-count" id="inv-count">0 items</div></div>
+          <table><thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="invBody"></tbody></table>
+          <div id="invEmpty" class="empty-state" style="display:none"><div class="icon">📦</div><p>No items found</p></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ===== SETTINGS TAB ===== -->
+    <div class="tab-content" id="content-settings">
+      <div style="max-width:640px;padding-top:8px;">
+        <div style="font-size:24px;font-weight:800;margin-bottom:24px;letter-spacing:-0.5px;">Notification Settings</div>
+
+        <!-- WHATSAPP -->
+        <div class="notif-setup" style="margin-bottom:16px;">
+          <div class="notif-setup-title">📱 WhatsApp Notifications</div>
+          <div class="notif-setup-sub">When a customer submits an order, a pre-filled WhatsApp message opens automatically.</div>
+          <div class="notif-grid">
+            <div class="notif-field full">
+              <label>Your WhatsApp Number (with country code)</label>
+              <input type="text" id="s-wa-phone" placeholder="+919876543210" oninput="saveSettings()">
+            </div>
+          </div>
+          <div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--muted);">💡 The order form will open wa.me with a pre-filled message to this number whenever a new order is submitted.</div>
+        </div>
+
+        <!-- EMAIL via EmailJS -->
+        <div class="notif-setup" style="margin-bottom:16px;">
+          <div class="notif-setup-title">📧 Email Notifications via EmailJS</div>
+          <div class="notif-setup-sub">Get email alerts for every new order. Uses EmailJS (free tier: 200 emails/month).</div>
+          <div style="margin-bottom:14px;font-family:var(--mono);font-size:11px;color:var(--muted);">
+            1. Create a free account at <strong style="color:var(--accent2)">emailjs.com</strong><br>
+            2. Create a service (Gmail works) → copy Service ID<br>
+            3. Create a template using variables: <code style="color:var(--accent)">{{order_id}}, {{from_name}}, {{from_phone}}, {{items_list}}, {{priority}}</code><br>
+            4. Copy Template ID + Public Key and paste below
+          </div>
+          <div class="notif-grid">
+            <div class="notif-field">
+              <label>EmailJS Service ID</label>
+              <input type="text" id="s-ejs-service" placeholder="service_xxxxxxx" oninput="saveSettings()">
+            </div>
+            <div class="notif-field">
+              <label>EmailJS Template ID</label>
+              <input type="text" id="s-ejs-template" placeholder="template_xxxxxxx" oninput="saveSettings()">
+            </div>
+            <div class="notif-field full">
+              <label>EmailJS Public Key</label>
+              <input type="text" id="s-ejs-key" placeholder="your_public_key" oninput="saveSettings()">
+            </div>
+          </div>
+        </div>
+
+        <!-- GOOGLE SHEETS -->
+        <div class="notif-setup">
+          <div class="notif-setup-title">🔗 Google Sheets Stock Sync</div>
+          <div class="notif-setup-sub">Auto-sync inventory from Tally via Google Sheets CSV.</div>
+          <div class="notif-grid">
+            <div class="notif-field full">
+              <label>Published CSV URL</label>
+              <input type="text" id="s-sheets-url" placeholder="https://docs.google.com/spreadsheets/d/..." oninput="saveSettings()">
+            </div>
+            <div class="notif-field">
+              <label>Refresh Interval (minutes)</label>
+              <input type="number" id="s-sheets-interval" value="5" min="1" max="60" oninput="saveSettings()">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="syncSheets()">🔄 Sync Now</button>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--muted);align-self:center" id="sync-status-text">Not synced</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ORDER DETAIL PANEL -->
+<div class="detail-overlay" id="detailOverlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detailPanel">
+    <button class="detail-close" onclick="closeDetailPanel()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- ITEM MODAL -->
+<div class="modal-overlay" id="itemModal" onclick="closeItemModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="itemModalTitle">Add Item</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Product Name</label><input type="text" id="f-name" placeholder="Hydrochloric Acid 35%"></div>
+      <div class="form-group"><label>SKU</label><input type="text" id="f-sku" placeholder="CHM-001"></div>
+      <div class="form-group"><label>Category</label><input type="text" id="f-cat" placeholder="Acids"></div>
+      <div class="form-group"><label>Quantity</label><input type="number" id="f-qty" min="0"></div>
+      <div class="form-group"><label>Max Capacity</label><input type="number" id="f-max" min="1"></div>
+      <div class="form-group"><label>Low Stock Threshold</label><input type="number" id="f-thresh" min="0"></div>
+      <div class="form-group"><label>Expiry Date</label><input type="date" id="f-expiry"></div>
+      <div class="form-group"><label>Icon (emoji)</label><input type="text" id="f-icon" placeholder="🧪"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-outline btn-sm" onclick="closeItemModal()">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+const today = new Date(); today.setHours(0,0,0,0);
+let items = [], orders = [], nextId = 1, editingId = null;
+let currentOrderId = null;
+
+const SAMPLE_ITEMS = [
+  {id:1,name:"Hydrochloric Acid 35%",sku:"CHM-001",cat:"Acids",qty:120,max:300,thresh:40,expiry:"2026-08-15",icon:"🧪",source:"manual"},
+  {id:2,name:"Sodium Hydroxide",sku:"CHM-002",cat:"Bases",qty:25,max:200,thresh:30,expiry:"2026-04-20",icon:"⚗️",source:"manual"},
+  {id:3,name:"Acetone 99%",sku:"SOL-003",cat:"Solvents",qty:0,max:150,thresh:20,expiry:"2027-01-10",icon:"🔬",source:"manual"},
+  {id:4,name:"Ethanol 95%",sku:"SOL-004",cat:"Solvents",qty:85,max:200,thresh:25,expiry:"2026-03-08",icon:"🧫",source:"manual"},
+  {id:5,name:"Sulphuric Acid 98%",sku:"CHM-005",cat:"Acids",qty:18,max:100,thresh:15,expiry:"2026-06-30",icon:"🧪",source:"manual"},
+  {id:6,name:"Distilled Water 5L",sku:"WTR-006",cat:"Reagents",qty:200,max:500,thresh:50,expiry:"2028-12-31",icon:"💧",source:"manual"},
+  {id:7,name:"Buffer Solution pH7",sku:"REG-007",cat:"Reagents",qty:45,max:100,thresh:15,expiry:"2026-09-18",icon:"🧴",source:"manual"},
+  {id:8,name:"Potassium Permanganate",sku:"CHM-008",cat:"Oxidizers",qty:60,max:120,thresh:20,expiry:"2025-11-01",icon:"🔴",source:"manual"},
+];
+
+// Demo orders
+const DEMO_ORDERS = [
+  {id:"RMC-100001",timestamp:new Date(Date.now()-3600000).toISOString(),name:"Dr. Anitha Rajan",phone:"+91 98401 23456",email:"anitha@srmmc.edu",org:"SRM Medical College",items:[{name:"Hydrochloric Acid 35%",qty:"5",unit:"litres"},{name:"Buffer Solution pH7",qty:"10",unit:"bottles"}],priority:"high",requiredBy:"2026-03-20",notes:"Must be analytical grade.",status:"pending",unread:true},
+  {id:"RMC-100002",timestamp:new Date(Date.now()-86400000).toISOString(),name:"Mr. Karthik S",phone:"+91 94440 67890",email:"",org:"Vels Institute",items:[{name:"Ethanol 95%",qty:"20",unit:"litres"}],priority:"normal",requiredBy:"",notes:"",status:"confirmed",unread:false},
+  {id:"RMC-100003",timestamp:new Date(Date.now()-172800000).toISOString(),name:"Ms. Priya Devi",phone:"+91 73388 11223",email:"priya@lab.com",org:"",items:[{name:"Acetone 99%",qty:"2",unit:"litres"},{name:"Sodium Hydroxide",qty:"1",unit:"kg"},{name:"Distilled Water 5L",qty:"6",unit:"pcs"}],priority:"urgent",requiredBy:"2026-03-15",notes:"Urgent — research deadline.",status:"pending",unread:true},
+];
+
+function init() {
+  const si = localStorage.getItem('rmc_items');
+  const so = localStorage.getItem('rmc_orders');
+  items = si ? JSON.parse(si) : SAMPLE_ITEMS;
+  orders = so ? JSON.parse(so) : DEMO_ORDERS;
+  if (!si) nextId = 9;
+  else nextId = Math.max(...items.map(i=>i.id),0)+1;
+  loadSettings();
+  renderOrders();
+  renderInventory();
+  updateHeader();
+  updateOrderBadge();
+  // Poll for new orders every 10 seconds (in case order form is open in another tab)
+  setInterval(pollNewOrders, 10000);
+}
+
+function saveItems(){ localStorage.setItem('rmc_items',JSON.stringify(items)); }
+function saveOrders(){ localStorage.setItem('rmc_orders',JSON.stringify(orders)); }
+
+// ==================== POLL ====================
+let lastOrderCount = 0;
+function pollNewOrders() {
+  const stored = JSON.parse(localStorage.getItem('rmc_orders')||'[]');
+  if (stored.length > orders.length) {
+    orders = stored;
+    renderOrders();
+    updateOrderBadge();
+    updateHeader();
+    const newOnes = stored.filter(o=>o.unread).length;
+    if (newOnes > 0) showToast(`🔔 ${stored.length - lastOrderCount} new order(s) received!`,'info');
+    // Browser notification
+    if (Notification.permission === 'granted') {
+      new Notification('RAJ MEDICARE', { body: 'New order request received!', icon: '' });
+    }
+  }
+  lastOrderCount = stored.length;
+}
+
+// ==================== TABS ====================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('content-'+name).classList.add('active');
+}
+
+// ==================== ORDER RENDER ====================
+function renderOrders() {
+  const q = document.getElementById('order-search').value.toLowerCase();
+  const f = document.getElementById('order-filter').value;
+  let filtered = orders.filter(o => {
+    const matchQ = o.name.toLowerCase().includes(q) || o.id.toLowerCase().includes(q) || (o.org||'').toLowerCase().includes(q) || o.items.some(i=>i.name.toLowerCase().includes(q));
+    const matchF = f === 'all' || o.status === f;
+    return matchQ && matchF;
+  });
+
+  const grid = document.getElementById('ordersGrid');
+  grid.innerHTML = '';
+  document.getElementById('ordersEmpty').style.display = filtered.length ? 'none' : 'block';
+
+  // Summary counts
+  document.getElementById('cnt-new').textContent = orders.filter(o=>o.status==='pending').length;
+  document.getElementById('cnt-urgent').textContent = orders.filter(o=>o.priority==='urgent'&&o.status==='pending').length;
+  document.getElementById('cnt-confirmed').textContent = orders.filter(o=>o.status==='confirmed').length;
+  document.getElementById('cnt-fulfilled').textContent = orders.filter(o=>o.status==='fulfilled').length;
+
+  filtered.forEach(order => {
+    const card = document.createElement('div');
+    card.className = `order-card${order.unread?' unread':''} priority-${order.priority}`;
+    card.onclick = () => openDetail(order.id);
+    const timeAgo = getTimeAgo(order.timestamp);
+    const statusBadge = {'pending':'badge-new','confirmed':'badge-confirmed','fulfilled':'badge-fulfilled','cancelled':'badge-cancelled'}[order.status];
+    const priorityBadge = {'urgent':'badge-urgent','high':'badge-high','normal':'badge-normal'}[order.priority];
+    const itemPills = order.items.slice(0,3).map(i=>`<div class="item-pill">${i.name} × ${i.qty} ${i.unit}</div>`).join('') + (order.items.length>3?`<div class="item-pill">+${order.items.length-3} more</div>`:'');
+    card.innerHTML = `
+      <div class="order-card-top">
+        <div>
+          <div class="order-meta"><span class="order-id">${order.id}</span>${order.unread?'<span style="width:7px;height:7px;border-radius:50%;background:var(--accent2);display:inline-block"></span>':''}</div>
+          <div class="order-name">${order.name}</div>
+          ${order.org?`<div class="order-org">${order.org}</div>`:''}
+        </div>
+        <div class="order-badges">
+          <span class="badge ${priorityBadge}">${order.priority.toUpperCase()}</span>
+          <span class="badge ${statusBadge}">${order.status.toUpperCase()}</span>
+          ${order.requiredBy?`<span class="badge" style="background:rgba(232,255,71,0.08);color:var(--accent)">By ${order.requiredBy}</span>`:''}
+        </div>
+      </div>
+      <div class="order-items-preview">${itemPills}</div>
+      <div class="order-footer">
+        <div class="order-contact">
+          <span class="contact-item">📞 ${order.phone}</span>
+          ${order.email?`<span class="contact-item">✉ ${order.email}</span>`:''}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="order-time">${timeAgo}</span>
+          <button class="btn btn-sm" style="background:#25D366;color:#fff;border:none;padding:5px 10px;font-size:11px" onclick="event.stopPropagation();waReply(${JSON.stringify(order).replace(/"/g,'&quot;')})">WhatsApp</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  updateOrderBadge();
+}
+
+function updateOrderBadge() {
+  const unread = orders.filter(o=>o.unread).length;
+  const b1 = document.getElementById('unread-badge');
+  const b2 = document.getElementById('tab-badge');
+  if (unread > 0) {
+    b1.style.display='inline'; b1.textContent=unread;
+    b2.style.display='inline'; b2.textContent=unread;
+  } else {
+    b1.style.display='none'; b2.style.display='none';
+  }
+}
+
+function getTimeAgo(ts) {
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff/60000);
+  if (mins<60) return `${mins}m ago`;
+  const hrs = Math.floor(mins/60);
+  if (hrs<24) return `${hrs}h ago`;
+  return `${Math.floor(hrs/24)}d ago`;
+}
+
+// ==================== ORDER DETAIL ====================
+function openDetail(id) {
+  const order = orders.find(o=>o.id===id);
+  if (!order) return;
+  currentOrderId = id;
+  // Mark as read
+  order.unread = false;
+  saveOrders();
+  updateOrderBadge();
+  renderOrders();
+
+  const itemsHtml = order.items.map(i=>`<div class="detail-item"><div class="detail-item-name">${i.name}</div><div class="detail-item-qty">${i.qty} ${i.unit}</div></div>`).join('');
+  document.getElementById('detailContent').innerHTML = `
+    <div style="margin-bottom:24px">
+      <div class="detail-title">${order.name}</div>
+      <div class="detail-sub">${order.id} · ${new Date(order.timestamp).toLocaleString('en-IN')}</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-label">Contact Info</div>
+      <div class="detail-row"><span class="detail-row-label">Phone</span><span class="detail-row-value">${order.phone}</span></div>
+      ${order.email?`<div class="detail-row"><span class="detail-row-label">Email</span><span class="detail-row-value">${order.email}</span></div>`:''}
+      ${order.org?`<div class="detail-row"><span class="detail-row-label">Organisation</span><span class="detail-row-value">${order.org}</span></div>`:''}
+      <div class="detail-row"><span class="detail-row-label">Priority</span><span class="detail-row-value">${order.priority.toUpperCase()}</span></div>
+      ${order.requiredBy?`<div class="detail-row"><span class="detail-row-label">Required By</span><span class="detail-row-value">${order.requiredBy}</span></div>`:''}
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-label">Items Requested (${order.items.length})</div>
+      ${itemsHtml}
+    </div>
+    ${order.notes?`<div class="detail-section"><div class="detail-section-label">Notes</div><div class="detail-notes">${order.notes}</div></div>`:''}
+    <div class="detail-section">
+      <div class="detail-section-label">Update Status</div>
+      <select class="status-select" onchange="updateOrderStatus('${order.id}',this.value)">
+        <option value="pending" ${order.status==='pending'?'selected':''}>⏳ Pending</option>
+        <option value="confirmed" ${order.status==='confirmed'?'selected':''}>✅ Confirmed</option>
+        <option value="fulfilled" ${order.status==='fulfilled'?'selected':''}>📦 Fulfilled</option>
+        <option value="cancelled" ${order.status==='cancelled'?'selected':''}>✕ Cancelled</option>
+      </select>
+      <button class="wa-btn" onclick="waReply(${JSON.stringify(order).replace(/'/g,"\\'")})" style="margin-bottom:8px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Reply on WhatsApp
+      </button>
+      <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="deleteOrder('${order.id}')">Delete Order</button>
+    </div>`;
+  document.getElementById('detailOverlay').classList.add('active');
+}
+
+function closeDetail(e){ if(e.target.id==='detailOverlay') closeDetailPanel(); }
+function closeDetailPanel(){ document.getElementById('detailOverlay').classList.remove('active'); }
+
+function updateOrderStatus(id, status) {
+  const o = orders.find(o=>o.id===id);
+  if (o) { o.status = status; saveOrders(); renderOrders(); showToast('Status updated ✓','success'); }
+}
+
+function deleteOrder(id) {
+  orders = orders.filter(o=>o.id!==id);
+  saveOrders(); renderOrders(); closeDetailPanel();
+  showToast('Order deleted','error');
+}
+
+function clearAllOrders() {
+  if (!confirm('Clear all orders?')) return;
+  orders = []; saveOrders(); renderOrders(); showToast('All orders cleared','info');
+}
+
+function waReply(order) {
+  if (typeof order === 'string') order = JSON.parse(order.replace(/&quot;/g,'"'));
+  const phone = order.phone.replace(/\D/g,'');
+  const itemLines = order.items.map(i=>`  • ${i.name} — ${i.qty} ${i.unit}`).join('\n');
+  const msg = encodeURIComponent(
+    `Hello ${order.name},\n\nThank you for your order request *#${order.id}* at RAJ MEDICARE.\n\n*Items:*\n${itemLines}\n\nWe'll confirm availability shortly. Please reply to proceed.\n\n— RAJ MEDICARE Team`
+  );
+  window.open(`https://wa.me/${phone}?text=${msg}`, '_blank');
+}
+
+// ==================== INVENTORY ====================
+function daysUntilExpiry(d){ const dt=new Date(d); dt.setHours(0,0,0,0); return Math.round((dt-today)/86400000); }
+function getStatus(item){ const d=daysUntilExpiry(item.expiry); if(d<0)return'expired'; if(item.qty===0)return'out_of_stock'; if(item.qty<=item.thresh||d<=30)return'low_stock'; return'in_stock'; }
+function qtyColor(item){ const p=item.max>0?item.qty/item.max:0; if(item.qty===0)return'var(--danger)'; if(p<0.2||item.qty<=item.thresh)return'var(--warn)'; return'var(--ok)'; }
+function formatDate(s){ return new Date(s).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }
+
+function renderInventory() {
+  const q = document.getElementById('inv-search').value.toLowerCase();
+  const f = document.getElementById('inv-filter').value;
+  const filtered = items.filter(i => {
+    const s = getStatus(i);
+    return (i.name.toLowerCase().includes(q)||i.sku.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q)) && (f==='all'||s===f);
+  });
+  const body = document.getElementById('invBody');
+  body.innerHTML = '';
+  document.getElementById('invEmpty').style.display = filtered.length?'none':'block';
+  document.getElementById('inv-count').textContent = `${filtered.length} items`;
+  filtered.forEach((item,idx) => {
+    const s=getStatus(item), d=daysUntilExpiry(item.expiry), pct=Math.min(100,item.max>0?(item.qty/item.max)*100:0), col=qtyColor(item);
+    let dl='',dc='';
+    if(d<0){dl=`Expired ${Math.abs(d)}d ago`;dc='danger';}
+    else if(d<=7){dl=`${d}d remaining`;dc='danger';}
+    else if(d<=30){dl=`${d}d remaining`;dc='warn';}
+    else{dl=`${d}d remaining`;}
+    const sBadge={'in_stock':'sb-ok ● In Stock','low_stock':'sb-warn ⚠ Low','out_of_stock':'sb-danger ✕ Out','expired':'sb-expired ⊘ Expired'}[s];
+    const [scls,...stxt]=sBadge.split(' ');
+    const tr=document.createElement('tr');
+    tr.style.animationDelay=`${idx*25}ms`;
+    tr.innerHTML=`
+      <td><div class="product-cell"><div class="product-icon">${item.icon||'📦'}</div><div><div class="product-name">${item.name}</div><div class="product-sku">${item.sku}</div></div></div></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${item.cat}</td>
+      <td><div class="qty-bar-wrap"><div class="qty-bar"><div class="qty-bar-fill" style="width:${pct}%;background:${col}"></div></div><div class="qty-num" style="color:${col}">${item.qty}</div></div><div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px">/ ${item.max}</div></td>
+      <td><div class="expiry-cell">${formatDate(item.expiry)}</div><div class="expiry-days ${dc}">${dl}</div></td>
+      <td><span class="badge ${scls}">${stxt.join(' ')}</span></td>
+      <td><div style="display:flex;gap:6px">
+        <button class="icon-btn edit" onclick="openItemModal(${item.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="icon-btn delete" onclick="deleteItem(${item.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button>
+      </div></td>`;
+    body.appendChild(tr);
+  });
+  updateHeader();
+}
+
+function updateHeader() {
+  const exp = items.filter(i=>{ const d=daysUntilExpiry(i.expiry); return d>=0&&d<=30; }).length;
+  document.getElementById('hdr-live').textContent = `${items.length} items`;
+  document.getElementById('hdr-expiring').textContent = `${exp} expiring`;
+}
+
+// ==================== ITEM MODAL ====================
+function openItemModal(id=null) {
+  editingId=id;
+  document.getElementById('itemModalTitle').textContent=id?'Edit Item':'Add Item';
+  if(id){const it=items.find(i=>i.id===id);document.getElementById('f-name').value=it.name;document.getElementById('f-sku').value=it.sku;document.getElementById('f-cat').value=it.cat;document.getElementById('f-qty').value=it.qty;document.getElementById('f-max').value=it.max;document.getElementById('f-thresh').value=it.thresh;document.getElementById('f-expiry').value=it.expiry;document.getElementById('f-icon').value=it.icon;}
+  else{['f-name','f-sku','f-cat','f-qty','f-max','f-thresh','f-expiry','f-icon'].forEach(i=>document.getElementById(i).value='');}
+  document.getElementById('itemModal').classList.add('active');
+}
+function closeItemModal(){document.getElementById('itemModal').classList.remove('active');}
+function closeItemModalOutside(e){if(e.target.id==='itemModal')closeItemModal();}
+function deleteItem(id){items=items.filter(i=>i.id!==id);saveItems();renderInventory();showToast('Item removed','error');}
+function saveItem(){
+  const name=document.getElementById('f-name').value.trim(),sku=document.getElementById('f-sku').value.trim(),cat=document.getElementById('f-cat').value.trim(),qty=parseInt(document.getElementById('f-qty').value),max=parseInt(document.getElementById('f-max').value),thresh=parseInt(document.getElementById('f-thresh').value),expiry=document.getElementById('f-expiry').value,icon=document.getElementById('f-icon').value.trim()||'🧪';
+  if(!name||!sku||!expiry||isNaN(qty)||isNaN(max)){showToast('Fill all required fields','error');return;}
+  if(editingId){const i=items.findIndex(x=>x.id===editingId);items[i]={id:editingId,name,sku,cat,qty,max,thresh:isNaN(thresh)?0:thresh,expiry,icon,source:'manual'};}
+  else{items.push({id:nextId++,name,sku,cat,qty,max,thresh:isNaN(thresh)?0:thresh,expiry,icon,source:'manual'});}
+  closeItemModal();saveItems();renderInventory();showToast('Item saved ✓','success');
+}
+
+// ==================== SETTINGS ====================
+function loadSettings() {
+  document.getElementById('s-wa-phone').value = localStorage.getItem('rmc_admin_phone')||'';
+  document.getElementById('s-ejs-service').value = localStorage.getItem('rmc_ejs_service')||'';
+  document.getElementById('s-ejs-template').value = localStorage.getItem('rmc_ejs_template')||'';
+  document.getElementById('s-ejs-key').value = localStorage.getItem('rmc_ejs_key')||'';
+  document.getElementById('s-sheets-url').value = localStorage.getItem('rmc_sheets_url')||'';
+  document.getElementById('s-sheets-interval').value = localStorage.getItem('rmc_sheets_interval')||'5';
+}
+function saveSettings() {
+  localStorage.setItem('rmc_admin_phone', document.getElementById('s-wa-phone').value.trim());
+  localStorage.setItem('rmc_ejs_service', document.getElementById('s-ejs-service').value.trim());
+  localStorage.setItem('rmc_ejs_template', document.getElementById('s-ejs-template').value.trim());
+  localStorage.setItem('rmc_ejs_key', document.getElementById('s-ejs-key').value.trim());
+  localStorage.setItem('rmc_sheets_url', document.getElementById('s-sheets-url').value.trim());
+  localStorage.setItem('rmc_sheets_interval', document.getElementById('s-sheets-interval').value);
+  showToast('Settings saved ✓','success');
+}
+
+async function syncSheets() {
+  const url = document.getElementById('s-sheets-url').value.trim();
+  if (!url) { showToast('Enter a Sheets URL first','error'); return; }
+  document.getElementById('sync-status-text').textContent = 'Syncing...';
+  try {
+    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+    const data = await res.json();
+    parseCSVIntoItems(data.contents);
+    saveItems(); renderInventory();
+    document.getElementById('sync-status-text').textContent = `Last sync: ${new Date().toLocaleTimeString('en-IN')}`;
+    showToast('Synced from Sheets ✓','success');
+  } catch(e) {
+    document.getElementById('sync-status-text').textContent = 'Sync failed';
+    showToast('Sync failed — check URL','error');
+  }
+}
+
+function parseCSVIntoItems(csv) {
+  const lines = csv.trim().split('\n').slice(1);
+  items = items.filter(i=>i.source!=='sheets');
+  lines.forEach(line => {
+    const c = line.split(',').map(x=>x.replace(/"/g,'').trim());
+    if (!c[0]) return;
+    items.push({id:nextId++,name:c[0],sku:c[1]||`SKU-${nextId}`,cat:c[2]||'General',qty:parseInt(c[3])||0,max:parseInt(c[4])||100,thresh:parseInt(c[5])||10,expiry:c[6]||'2099-12-31',icon:c[7]||'🧪',source:'sheets'});
+  });
+}
+
+// ==================== TOAST ====================
+function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${type} show`;setTimeout(()=>t.className='toast',2800);}
+
+// Request notification permission
+if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+
+init();
+</script>
+</body>
+</html>

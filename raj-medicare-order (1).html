@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Place Order — RAJ MEDICARE</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --surface: #fdfcf8;
+    --surface2: #f0ede4;
+    --border: #e0dbd0;
+    --accent: #1a3a2a;
+    --accent2: #2d6a4f;
+    --gold: #c4922a;
+    --text: #1c1c1a;
+    --muted: #7a7668;
+    --danger: #c0392b;
+    --ok: #2d6a4f;
+    --serif: 'DM Serif Display', serif;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Outfit', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh; }
+
+  /* TEXTURE */
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c4922a' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity:0.6;
+  }
+
+  .page { position:relative; z-index:1; max-width:700px; margin:0 auto; padding:40px 24px 80px; }
+
+  /* HEADER */
+  .header { text-align:center; margin-bottom:48px; }
+  .logo-mark { display:inline-flex; align-items:center; gap:10px; margin-bottom:20px; }
+  .logo-flask { font-size:28px; }
+  .logo-name { font-family:var(--serif); font-size:22px; color:var(--accent); }
+  .logo-name span { color:var(--gold); }
+  h1 { font-family:var(--serif); font-size:42px; line-height:1.1; color:var(--accent); margin-bottom:12px; }
+  h1 em { font-style:italic; color:var(--gold); }
+  .header-sub { font-size:15px; color:var(--muted); line-height:1.6; max-width:440px; margin:0 auto; }
+
+  /* DIVIDER */
+  .divider { display:flex; align-items:center; gap:14px; margin:32px 0; }
+  .divider::before, .divider::after { content:''; flex:1; height:1px; background:var(--border); }
+  .divider-text { font-family:var(--mono); font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); }
+
+  /* FORM CARD */
+  .form-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:36px; box-shadow:0 2px 24px rgba(26,58,42,0.06); }
+
+  .section-label { font-family:var(--mono); font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:28px; }
+  .form-group { display:flex; flex-direction:column; gap:7px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-size:12px; font-weight:600; color:var(--muted); letter-spacing:0.5px; text-transform:uppercase; }
+  input, select, textarea {
+    background:var(--bg); border:1.5px solid var(--border);
+    color:var(--text); font-family:var(--sans); font-size:14px;
+    padding:11px 14px; border-radius:8px; outline:none;
+    transition:border-color 0.2s, box-shadow 0.2s;
+    width:100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color:var(--accent2);
+    box-shadow:0 0 0 3px rgba(45,106,79,0.1);
+  }
+  input::placeholder, textarea::placeholder { color:#bbb9b0; }
+  textarea { resize:vertical; min-height:90px; }
+  select { cursor:pointer; appearance:none; background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a7668' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+
+  /* ITEM ROWS */
+  #itemsContainer { display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+  .item-row {
+    display:grid; grid-template-columns:2fr 1fr 1fr auto;
+    gap:10px; align-items:end;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; padding:14px; position:relative;
+    animation:slideIn 0.25s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+  .item-row .form-group label { font-size:10px; }
+  .remove-btn {
+    width:32px; height:32px; border-radius:6px; border:1px solid var(--border);
+    background:transparent; cursor:pointer; color:var(--muted);
+    display:flex; align-items:center; justify-content:center;
+    transition:all 0.15s; flex-shrink:0; align-self:flex-end;
+  }
+  .remove-btn:hover { border-color:var(--danger); color:var(--danger); background:rgba(192,57,43,0.06); }
+  .add-item-btn {
+    display:flex; align-items:center; gap:8px; width:100%; padding:11px 16px;
+    border:1.5px dashed var(--border); border-radius:8px; background:transparent;
+    color:var(--muted); font-family:var(--sans); font-size:14px; cursor:pointer;
+    transition:all 0.2s;
+  }
+  .add-item-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(45,106,79,0.04); }
+
+  /* PRIORITY */
+  .priority-group { display:flex; gap:10px; }
+  .priority-chip {
+    flex:1; padding:10px; border:1.5px solid var(--border); border-radius:8px;
+    background:transparent; cursor:pointer; text-align:center;
+    font-family:var(--sans); font-size:13px; font-weight:500; color:var(--muted);
+    transition:all 0.2s;
+  }
+  .priority-chip.selected { border-color:var(--accent2); color:var(--accent2); background:rgba(45,106,79,0.08); }
+  .priority-chip.urgent.selected { border-color:var(--danger); color:var(--danger); background:rgba(192,57,43,0.08); }
+  .priority-chip span { display:block; font-size:18px; margin-bottom:4px; }
+
+  /* SUBMIT */
+  .submit-section { margin-top:28px; }
+  .submit-btn {
+    width:100%; padding:16px; background:var(--accent); color:#f5f2eb;
+    border:none; border-radius:10px; font-family:var(--sans); font-size:16px;
+    font-weight:700; cursor:pointer; transition:all 0.2s; letter-spacing:0.3px;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+  }
+  .submit-btn:hover { background:var(--accent2); transform:translateY(-1px); box-shadow:0 6px 20px rgba(26,58,42,0.2); }
+  .submit-btn:active { transform:translateY(0); }
+  .form-note { text-align:center; font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5; }
+
+  /* SUCCESS STATE */
+  .success-card {
+    display:none; background:var(--surface); border:1.5px solid #a8d5b5;
+    border-radius:16px; padding:48px 36px; text-align:center;
+    box-shadow:0 2px 24px rgba(45,106,79,0.1);
+    animation:fadeUp 0.4s ease;
+  }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .success-icon { font-size:52px; margin-bottom:16px; }
+  .success-title { font-family:var(--serif); font-size:32px; color:var(--accent); margin-bottom:10px; }
+  .success-sub { font-size:15px; color:var(--muted); line-height:1.6; margin-bottom:28px; }
+  .order-ref { font-family:var(--mono); font-size:13px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:12px 20px; display:inline-block; color:var(--accent); letter-spacing:1px; margin-bottom:24px; }
+  .new-order-btn { padding:12px 28px; background:transparent; border:1.5px solid var(--accent); border-radius:8px; color:var(--accent); font-family:var(--sans); font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+  .new-order-btn:hover { background:var(--accent); color:var(--bg); }
+
+  /* WHATSAPP HINT */
+  .wa-hint { background:rgba(37,211,102,0.08); border:1px solid rgba(37,211,102,0.25); border-radius:8px; padding:12px 16px; margin-top:14px; display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
+  .wa-hint strong { color:#128C7E; }
+
+  @media(max-width:560px) {
+    h1 { font-size:30px; }
+    .form-grid { grid-template-columns:1fr; }
+    .item-row { grid-template-columns:1fr 1fr; }
+    .item-row .form-group:first-child { grid-column:1/-1; }
+    .form-card { padding:24px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="logo-mark">
+      <span class="logo-flask">🧪</span>
+      <span class="logo-name">RAJ <span>MEDICARE</span></span>
+    </div>
+    <h1>Place an <em>Order</em><br>Request</h1>
+    <p class="header-sub">Fill in the form below and we'll get back to you. All requests go directly to our team.</p>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="form-card" id="formCard">
+
+    <!-- CONTACT INFO -->
+    <div class="section-label">Your Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Dr. Ramesh Kumar">
+      </div>
+      <div class="form-group">
+        <label>Phone / WhatsApp *</label>
+        <input type="tel" id="f-phone" placeholder="+91 98765 43210">
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="f-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Organisation / Lab</label>
+        <input type="text" id="f-org" placeholder="e.g. SRM Medical College">
+      </div>
+    </div>
+
+    <div class="divider"><span class="divider-text">Items Required</span></div>
+
+    <!-- ITEMS -->
+    <div id="itemsContainer"></div>
+    <button class="add-item-btn" onclick="addItemRow()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+      Add Another Item
+    </button>
+
+    <div class="divider" style="margin-top:28px"><span class="divider-text">Additional Info</span></div>
+
+    <!-- PRIORITY -->
+    <div class="form-group" style="margin-bottom:18px">
+      <label>Priority</label>
+      <div class="priority-group">
+        <button class="priority-chip selected" data-val="normal" onclick="selectPriority(this)"><span>📋</span>Normal</button>
+        <button class="priority-chip" data-val="high" onclick="selectPriority(this)"><span>⚡</span>High</button>
+        <button class="priority-chip urgent" data-val="urgent" onclick="selectPriority(this)"><span>🚨</span>Urgent</button>
+      </div>
+    </div>
+
+    <div class="form-group full" style="margin-bottom:18px">
+      <label>Required By Date</label>
+      <input type="date" id="f-date">
+    </div>
+
+    <div class="form-group full">
+      <label>Additional Notes</label>
+      <textarea id="f-notes" placeholder="Any special requirements, purity grades, certifications needed..."></textarea>
+    </div>
+
+    <div class="submit-section">
+      <button class="submit-btn" onclick="submitOrder()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Submit Order Request
+      </button>
+      <div class="form-note">Your request will be sent to our team via Email & WhatsApp.<br>We typically respond within 2–4 hours.</div>
+      <div class="wa-hint">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        <div>Your order will also be sent as a <strong>WhatsApp message</strong> to the RAJ MEDICARE team.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUCCESS CARD -->
+  <div class="success-card" id="successCard">
+    <div class="success-icon">✅</div>
+    <div class="success-title">Order Submitted!</div>
+    <p class="success-sub">Your request has been received. Our team at RAJ MEDICARE<br>has been notified via Email and WhatsApp.</p>
+    <div class="order-ref" id="orderRef">ORDER #RMC-000000</div>
+    <br>
+    <button class="new-order-btn" onclick="resetForm()">Place Another Order</button>
+  </div>
+</div>
+
+<script>
+let selectedPriority = 'normal';
+let itemCount = 0;
+
+function addItemRow(name='', qty='', unit='') {
+  itemCount++;
+  const container = document.getElementById('itemsContainer');
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  row.id = `item-row-${itemCount}`;
+  const rowId = itemCount;
+  row.innerHTML = `
+    <div class="form-group">
+      <label>Chemical / Product Name *</label>
+      <input type="text" class="item-name" placeholder="e.g. Sulphuric Acid 98%" value="${name}">
+    </div>
+    <div class="form-group">
+      <label>Quantity *</label>
+      <input type="number" class="item-qty" placeholder="e.g. 5" min="1" value="${qty}">
+    </div>
+    <div class="form-group">
+      <label>Unit</label>
+      <select class="item-unit">
+        <option value="litres" ${unit==='litres'?'selected':''}>Litres</option>
+        <option value="ml" ${unit==='ml'?'selected':''}>ml</option>
+        <option value="kg" ${unit==='kg'?'selected':''}>kg</option>
+        <option value="grams" ${unit==='grams'?'selected':''}>grams</option>
+        <option value="pcs" ${unit==='pcs'?'selected':''}>Pieces</option>
+        <option value="bottles" ${unit==='bottles'?'selected':''}>Bottles</option>
+        <option value="boxes" ${unit==='boxes'?'selected':''}>Boxes</option>
+      </select>
+    </div>
+    <button class="remove-btn" onclick="removeItem(${rowId})" title="Remove">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>`;
+  container.appendChild(row);
+}
+
+function removeItem(id) {
+  const el = document.getElementById(`item-row-${id}`);
+  if (el && document.querySelectorAll('.item-row').length > 1) el.remove();
+}
+
+function selectPriority(btn) {
+  document.querySelectorAll('.priority-chip').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedPriority = btn.dataset.val;
+}
+
+function validateForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  if (!name) { alert('Please enter your name.'); return false; }
+  if (!phone) { alert('Please enter your phone number.'); return false; }
+  const items = document.querySelectorAll('.item-row');
+  let valid = true;
+  items.forEach(row => {
+    const n = row.querySelector('.item-name').value.trim();
+    const q = row.querySelector('.item-qty').value;
+    if (!n || !q) valid = false;
+  });
+  if (!valid) { alert('Please fill in all item names and quantities.'); return false; }
+  return true;
+}
+
+function collectOrder() {
+  const items = [];
+  document.querySelectorAll('.item-row').forEach(row => {
+    items.push({
+      name: row.querySelector('.item-name').value.trim(),
+      qty: row.querySelector('.item-qty').value,
+      unit: row.querySelector('.item-unit').value,
+    });
+  });
+  return {
+    id: 'RMC-' + Date.now().toString().slice(-6),
+    timestamp: new Date().toISOString(),
+    name: document.getElementById('f-name').value.trim(),
+    phone: document.getElementById('f-phone').value.trim(),
+    email: document.getElementById('f-email').value.trim(),
+    org: document.getElementById('f-org').value.trim(),
+    items,
+    priority: selectedPriority,
+    requiredBy: document.getElementById('f-date').value,
+    notes: document.getElementById('f-notes').value.trim(),
+    status: 'pending',
+  };
+}
+
+function submitOrder() {
+  if (!validateForm()) return;
+  const order = collectOrder();
+
+  // Save to localStorage (shared with admin page)
+  const existing = JSON.parse(localStorage.getItem('rmc_orders') || '[]');
+  existing.unshift(order);
+  localStorage.setItem('rmc_orders', JSON.stringify(existing));
+
+  // Build WhatsApp message
+  const itemLines = order.items.map(i => `  • ${i.name} — ${i.qty} ${i.unit}`).join('\n');
+  const waMsg = encodeURIComponent(
+    `🧪 *New Order Request — RAJ MEDICARE*\n\n` +
+    `*Order ID:* ${order.id}\n` +
+    `*From:* ${order.name}${order.org ? ' (' + order.org + ')' : ''}\n` +
+    `*Phone:* ${order.phone}\n` +
+    `*Priority:* ${order.priority.toUpperCase()}\n` +
+    (order.requiredBy ? `*Required By:* ${order.requiredBy}\n` : '') +
+    `\n*Items Requested:*\n${itemLines}\n` +
+    (order.notes ? `\n*Notes:* ${order.notes}` : '') +
+    `\n\n_Reply to confirm availability._`
+  );
+
+  // Open WhatsApp (auto-fills message for the admin's number)
+  const adminPhone = localStorage.getItem('rmc_admin_phone') || '';
+  if (adminPhone) {
+    window.open(`https://wa.me/${adminPhone.replace(/\D/g,'')}?text=${waMsg}`, '_blank');
+  }
+
+  // EmailJS notification (if configured)
+  sendEmailNotification(order);
+
+  // Show success
+  document.getElementById('formCard').style.display = 'none';
+  document.getElementById('successCard').style.display = 'block';
+  document.getElementById('orderRef').textContent = `ORDER #${order.id}`;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function sendEmailNotification(order) {
+  // EmailJS integration — reads keys from localStorage (set in admin settings)
+  const ejsServiceId = localStorage.getItem('rmc_ejs_service');
+  const ejsTemplateId = localStorage.getItem('rmc_ejs_template');
+  const ejsPublicKey = localStorage.getItem('rmc_ejs_key');
+  if (!ejsServiceId || !ejsTemplateId || !ejsPublicKey) return;
+
+  const script = document.createElement('script');
+  script.src = 'https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+  script.onload = function() {
+    emailjs.init(ejsPublicKey);
+    const itemLines = order.items.map(i=>`${i.name} — ${i.qty} ${i.unit}`).join('\n');
+    emailjs.send(ejsServiceId, ejsTemplateId, {
+      order_id: order.id,
+      from_name: order.name,
+      from_phone: order.phone,
+      from_email: order.email || 'Not provided',
+      organisation: order.org || 'Not provided',
+      priority: order.priority,
+      required_by: order.requiredBy || 'Not specified',
+      items_list: itemLines,
+      notes: order.notes || 'None',
+      timestamp: new Date(order.timestamp).toLocaleString('en-IN'),
+    }).catch(console.error);
+  };
+  document.head.appendChild(script);
+}
+
+function resetForm() {
+  document.getElementById('successCard').style.display = 'none';
+  document.getElementById('formCard').style.display = 'block';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-phone').value = '';
+  document.getElementById('f-email').value = '';
+  document.getElementById('f-org').value = '';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('f-date').value = '';
+  document.getElementById('itemsContainer').innerHTML = '';
+  itemCount = 0;
+  selectedPriority = 'normal';
+  document.querySelectorAll('.priority-chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelector('[data-val="normal"]').classList.add('selected');
+  addItemRow();
+}
+
+// Init
+addItemRow();
+</script>
+</body>
+</html>
